@@ -20,7 +20,7 @@ from rsl_rl.runners import OnPolicyRunner
 
 import genesis as gs
 
-from t_sbr1_env import Sbr1Env
+from sbr1_env import Sbr1Env
 import numpy as np
 
 def get_train_cfg(max_iterations):
