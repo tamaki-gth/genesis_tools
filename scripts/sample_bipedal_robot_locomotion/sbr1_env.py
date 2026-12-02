@@ -260,6 +260,23 @@ class Sbr1Env:
             )
             self.episode_sums[key][envs_idx] = 0.0
 
+        # TensorBoard用メトリクス集計
+        traveled_distance = last_pos_x - self.start_pos_x[envs_idx]
+        avg_vel_x = self.sum_velocities_x[envs_idx] / torch.clamp(self.step_counts[envs_idx], min=1.0)
+
+        if fallen_mask.any():
+            fall_time = self.episode_lengths_s[envs_idx[fallen_mask]].mean().item()
+        else:
+            fall_time = 0.0
+
+        self.extras["episode"]["Performance/max_lin_vel_x"] = self.max_velocities_x[envs_idx].mean().item()
+        self.extras["episode"]["Performance/avg_lin_vel_x"] = avg_vel_x.mean().item()
+        self.extras["episode"]["Performance/final_distance_x"] = traveled_distance.mean().item()
+
+        self.extras["episode"]["Stability/survival_time_s"] = self.episode_lengths_s[envs_idx].mean().item()
+        self.extras["episode"]["Stability/completion_rate"] = completed_mask.float().mean().item() * 100.0
+        self.extras["episode"]["Stability/fall_time_s"] = fall_time
+
         self._resample_commands(envs_idx)
 
     def reset(self):
@@ -298,6 +315,15 @@ class Sbr1Env:
     def _reward_feet_y(self):
         # return torch.sum(torch.square(self.feet_pos[:, :, 1] - self.feet_init_pos_y), dim=1)
         return torch.sum(torch.abs(self.feet_pos[:, :, 1] - self.feet_init_pos_y) > 0.05, dim=1)
+
+    def _reward_forward_vel(self):
+        # self.base_lin_vel はロボットのローカル座標系での速度 [x, y, z]
+        # x方向（インデックス0）が前進方向なので、それをそのまま返す
+        return self.base_lin_vel[:, 0]
+
+    def _reward_termination(self):
+        # 制限時間満了（time_out_buf）ではなく、転倒などで早期リセットされた場合のみ 1.0 を返す
+        return (self.reset_buf * ~self.extras["time_outs"]).float()
 
     # ------------ randomization ----------------
     def randomize_link_properties(self):
