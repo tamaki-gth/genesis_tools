@@ -20,7 +20,7 @@ from rsl_rl.runners import OnPolicyRunner
 
 import genesis as gs
 
-from sbr1_env import Sbr1Env
+from t_sbr1_env import Sbr1Env
 import numpy as np
 
 def get_train_cfg(max_iterations):
@@ -115,7 +115,7 @@ def get_cfgs():
         "base_init_pos": [0.0, 0.0, 1.33], # original
         "base_init_quat": [float(np.sqrt(0.5)), float(np.sqrt(0.5)), 0.0, 0.0],
         "episode_length_s": 20.0,
-        "resampling_time_s": 4.0,
+        "resampling_time_s": 3.0,
         "action_scale": 0.25,
         "simulate_action_latency": True,
         "clip_actions": 100.0,
@@ -135,19 +135,21 @@ def get_cfgs():
         "base_height_target": 1.33,
         "feet_height_target": 0.2,
         "reward_scales": {
-            "tracking_lin_vel": 1.0,
+            #"tracking_lin_vel": 1.0,
+            "forward_vel":1.0,
             "lin_vel_z": -1.0,
             "base_y": -1.0,
             "action_rate": -0.005,
-            "similar_to_default": -0.1,
+            "similar_to_default": -0.01,
             "base_orientation": 1.0,
             "feet_y": -3.0,
+            "termination": -50.0,
         },
     }
     command_cfg = {
         "num_commands": 3,
         # "lin_vel_x_range": [0.3, 0.3],
-        "lin_vel_x_range": [0, 1.0],
+        "lin_vel_x_range": [0.0, 0.0],
         "lin_vel_y_range": [0, 0],
         "ang_vel_range": [-0, 0],
     }
@@ -159,7 +161,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("-l", "--log_dir", type=str, default="logs/sbr1_locomotion/test")
     parser.add_argument("-B", "--num_envs", type=int, default=4096)
-    parser.add_argument("--max_iterations", type=int, default=1001)
+    parser.add_argument("--max_iterations", type=int, default=20001)
     args = parser.parse_args()
 
     gs.init(logging_level="warning")
@@ -191,7 +193,7 @@ def main():
     )
 
     runner = OnPolicyRunner(env, train_cfg, log_dir, device=gs.device)
-
+    #runner.load("/home/rl-user/logs/sbr1_locomotion/test_cmd_increment_from_0_33_37200_4/model_47500.pt")
     runner.learn(num_learning_iterations=args.max_iterations, init_at_random_ep_len=True)
 
     os.system('say -v Ava "learning finished"')
